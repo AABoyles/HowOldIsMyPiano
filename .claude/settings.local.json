@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:www.bluebookofpianos.com)",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "Bash(curl -s \"https://www.bluebookofpianos.com/serial1.htm\")",
+      "Bash(python3)",
+      "Bash(curl -s \"https://www.bluebookofpianos.com/serial1.htm\" -o /tmp/serial1.htm)",
+      "Read(//tmp/**)",
+      "Bash(python3 /dev/stdin)",
+      "Bash(python3 -)"
+    ]
+  }
+}

@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Old Is My Piano?</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f3ee;
+      --card: #ffffff;
+      --ink: #1a1611;
+      --muted: #6b6358;
+      --accent: #7c4f2f;
+      --accent-light: #f0e6dc;
+      --border: #ddd4c8;
+      --success-bg: #f0f7f0;
+      --success-border: #b6d9b6;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px 80px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: normal;
+      letter-spacing: -0.5px;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    header p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      font-style: italic;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 36px 40px;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .field {
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .autocomplete-wrap {
+      position: relative;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-family: 'Georgia', serif;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    .dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0; right: 0;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 100;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      display: none;
+    }
+
+    .dropdown.open { display: block; }
+
+    .dropdown-item {
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      border-bottom: 1px solid #f0ebe5;
+      color: var(--ink);
+    }
+
+    .dropdown-item:last-child { border-bottom: none; }
+
+    .dropdown-item:hover, .dropdown-item.active {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .dropdown-item mark {
+      background: none;
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-family: 'Georgia', serif;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      letter-spacing: 0.03em;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    button:hover { background: #6a4028; }
+    button:active { transform: scale(0.99); }
+
+    /* Result */
+    #result {
+      margin-top: 28px;
+      display: none;
+    }
+
+    #result.visible { display: block; }
+
+    .result-box {
+      background: var(--success-bg);
+      border: 1.5px solid var(--success-border);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      text-align: center;
+    }
+
+    .result-label {
+      font-size: 0.75rem;
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .result-year {
+      font-size: 3.5rem;
+      font-weight: normal;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .result-age {
+      font-size: 1.15rem;
+      color: var(--muted);
+      margin-top: 6px;
+      font-style: italic;
+    }
+
+    .result-divider {
+      border: none;
+      border-top: 1px solid var(--success-border);
+      margin: 18px 0;
+    }
+
+    .wiki-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.95rem;
+      border: 1.5px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 16px;
+      transition: background 0.15s;
+    }
+
+    .wiki-link:hover {
+      background: var(--accent-light);
+    }
+
+    .wiki-link svg {
+      flex-shrink: 0;
+    }
+
+    .error-box {
+      background: #fff5f5;
+      border: 1.5px solid #f5b8b8;
+      border-radius: var(--radius);
+      padding: 18px 24px;
+      color: #a33;
+      font-style: italic;
+      text-align: center;
+    }
+
+    footer {
+      margin-top: 48px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-style: italic;
+    }
+
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>How Old Is My Piano?</h1>
+  <p>Enter your piano's manufacturer and serial number to find its age.</p>
+</header>
+
+<div class="card">
+  <div class="field">
+    <label for="mfr-input">Manufacturer</label>
+    <div class="autocomplete-wrap" id="mfr-wrap">
+      <input type="text" id="mfr-input" placeholder="e.g. Steinway &amp; Sons" autocomplete="off" />
+      <div class="dropdown" id="mfr-dropdown"></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="serial-input">Serial Number</label>
+    <input type="text" id="serial-input" placeholder="e.g. 485000" autocomplete="off" />
+  </div>
+
+  <button id="lookup-btn">Look Up My Piano</button>
+
+  <div id="result">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<footer>
+  Serial number data sourced from the <a href="https://www.bluebookofpianos.com/serial1.htm" target="_blank" rel="noopener">Blue Book of Pianos</a>.
+</footer>
+
+<script src="pianoSerials.js"></script>
+<script>
+// ── Wikipedia slug overrides for known manufacturers ─────────────────────────
+const WIKI_SLUGS = {
+  "ACKERMAN & LOWE":        "Ackerman_%26_Lowe",
+  "ACOUSTIGRANDE":          "Piano",
+  "ACROSONIC":              "Baldwin_Piano",
+  "ADAM SCHAAF":            "Adam_Schaaf",
+  "AEOLIAN":                "Aeolian_Company",
+  "AJAX":                   "Ajax_piano",
+  "ALBERT WEBER":           "Albert_Weber_(piano)",
+  "APOLLO":                 "Apollo_piano",
+  "ATLAS":                  "Atlas_piano",
+  "Baldwin":                "Baldwin_Piano",
+  "BECHSTEIN":              "C._Bechstein",
+  "BECKER":                 "Becker_piano",
+  "BELLE":                  "Piano",
+  "BLÜTHNER":               "Blüthner",
+  "BLUTHNER":               "Blüthner",
+  "BÖSENDORFER":            "Bösendorfer",
+  "BOSENDORFER":            "Bösendorfer",
+  "BRADBURY":               "Bradbury_piano",
+  "CABLE":                  "Cable_Company_(piano)",
+  "CABLE-NELSON":           "Cable_Company_(piano)",
+  "CHICKERING":             "Chickering_%26_Sons",
+  "CHICKERING & SONS":      "Chickering_%26_Sons",
+  "CLARENDON":              "Piano",
+  "COMMONWEALTH":           "Piano",
+  "CONOVER":                "Conover_piano",
+  "CONOVER CABLE":          "Cable_Company_(piano)",
+  "CROWN":                  "Crown_piano",
+  "CUNNINGHAM":             "Cunningham_piano",
+  "DAEWOO":                 "Daewoo",
+  "DECKER & SONS":          "Decker_%26_Sons",
+  "DIETMANN":               "Piano",
+  "DOLL":                   "Piano",
+  "EMERSON":                "Emerson_Piano_Company",
+  "ESTONIA":                "Estonia_Piano",
+  "EVERETT":                "Everett_Piano",
+  "FAZIOLI":                "Fazioli",
+  "FISHER":                 "Fisher_piano",
+  "FOSTER":                 "Piano",
+  "FRANKLIN":               "Franklin_piano",
+  "GROTRIAN":               "Grotrian-Steinweg",
+  "HADDORFF":               "Haddorff_piano",
+  "HAMILTON":               "Baldwin_Piano",
+  "HARDMAN":                "Hardman,_Peck_%26_Company",
+  "HARDMAN PECK":           "Hardman,_Peck_%26_Company",
+  "HAINES BROTHERS":        "Haines_Brothers",
+  "HEINTZMAN":              "Heintzman",
+  "HOBART M. CABLE":        "Hobart_M._Cable",
+  "HUPFELD":                "Ludwig_Hupfeld_AG",
+  "IVERS & POND":           "Ivers_%26_Pond_Piano_Company",
+  "JANSSEN":                "Janssen_piano",
+  "JESSE FRENCH":           "Jesse_French_%26_Sons",
+  "KAWAI":                  "Kawai_Musical_Instruments",
+  "KIMBALL":                "Kimball_Piano",
+  "KIMBALL GRANDS":         "Kimball_Piano",
+  "KIMBALL VERTICALS":      "Kimball_Piano",
+  "KNABE":                  "Wm._Knabe_%26_Co.",
+  "WM. KNABE":              "Wm._Knabe_%26_Co.",
+  "KOHLER & CAMPBELL":      "Kohler_%26_Campbell",
+  "KRANICH & BACH":         "Kranich_%26_Bach",
+  "KURTZMANN":              "Kurtzmann_piano",
+  "LAFFARGUE":              "Piano",
+  "LAUTER":                 "Lauter_piano",
+  "LINDEMAN":               "Lindeman_piano",
+  "LYON & HEALY":           "Lyon_%26_Healy",
+  "MASON & HAMLIN":         "Mason_%26_Hamlin",
+  "MATHUSHEK":              "Mathushek_piano",
+  "MEHLIN":                 "Mehlin_%26_Sons",
+  "MELODIGRAND":            "Piano",
+  "NIEMEYER":               "Piano",
+  "NOLAN & SON":            "Piano",
+  "NORTON":                 "Piano",
+  "PACKARD":                "Packard_piano",
+  "PEARL RIVER":            "Pearl_River_Piano_Group",
+  "PETROF":                 "Petrof",
+  "PLEYEL":                 "Pleyel",
+  "POOLE":                  "Piano",
+  "SAMICK":                 "Samick",
+  "SCHILLER":               "Schiller_piano",
+  "SCHIMMEL":               "Schimmel",
+  "SOHMER":                 "Sohmer_%26_Co.",
+  "SOHMER & CO.":           "Sohmer_%26_Co.",
+  "STEINWAY":               "Steinway_%26_Sons",
+  "STEINWAY & SONS":        "Steinway_%26_Sons",
+  "STERLING":               "Sterling_piano",
+  "STORY & CLARK":          "Story_%26_Clark",
+  "STRAUBE":                "Straube_piano",
+  "STRICH & ZEIDLER":       "Piano",
+  "TONK":                   "Piano",
+  "VOSE":                   "Vose_%26_Sons",
+  "VOSE & SONS":            "Vose_%26_Sons",
+  "WASHBURN":               "Washburn_piano",
+  "WATERLOO":               "Piano",
+  "WEBER":                  "Weber_Piano",
+  "WELLINGTON":             "Piano",
+  "WENDELL":                "Piano",
+  "WHEELOCK":               "Wheelock_piano",
+  "WIDMANN":                "Piano",
+  "WINTER":                 "Winter_piano",
+  "WISSNER":                "Otto_Wissner",
+  "WURLITZER":              "Wurlitzer",
+  "YAMAHA":                 "Yamaha_Corporation",
+  "YOUNG CHANG":            "Young_Chang",
+  "ZIMMERMANN":             "Julius_Zimmermann",
+};
+
+function getWikiUrl(mfrKey) {
+  const slug = WIKI_SLUGS[mfrKey];
+  if (slug) return `https://en.wikipedia.org/wiki/${slug}`;
+  // fallback: Wikipedia search
+  const q = encodeURIComponent(mfrKey.replace(/&/g, 'and') + ' piano');
+  return `https://en.wikipedia.org/w/index.php?search=${q}`;
+}
+
+// ── Lookup logic ─────────────────────────────────────────────────────────────
+const CURRENT_YEAR = new Date().getFullYear();
+
+function lookupYear(mfrKey, serialInput) {
+  const data = PIANO_SERIAL_DATA[mfrKey];
+  if (!data) return null;
+
+  const serials = data.serials;
+
+  // Determine if serial is numeric or alphanumeric
+  const isNumeric = /^\d+$/.test(serialInput.trim());
+  const inputNum = isNumeric ? parseInt(serialInput, 10) : NaN;
+
+  // Separate numeric and alphanumeric entries
+  const numericEntries  = serials.filter(([, s]) => typeof s === 'number');
+  const stringEntries   = serials.filter(([, s]) => typeof s === 'string');
+
+  let candidates;
+  if (isNumeric && numericEntries.length > 0) {
+    // Sort by serial ascending
+    candidates = [...numericEntries].sort((a, b) => a[1] - b[1]);
+    // Find last entry where serial <= input
+    let match = null;
+    for (const [year, serial] of candidates) {
+      if (serial <= inputNum) match = year;
+      else break;
+    }
+    return match;
+  } else if (!isNumeric && stringEntries.length > 0) {
+    // For string serials, do a simple prefix-match best-effort
+    // Sort lexicographically
+    candidates = [...stringEntries].sort((a, b) => String(a[1]).localeCompare(String(b[1])));
+    let match = null;
+    for (const [year, serial] of candidates) {
+      if (String(serial).localeCompare(serialInput.trim()) <= 0) match = year;
+      else break;
+    }
+    return match;
+  }
+
+  return null;
+}
+
+// ── Autocomplete ─────────────────────────────────────────────────────────────
+const manufacturers = Object.keys(PIANO_SERIAL_DATA).sort();
+const mfrInput    = document.getElementById('mfr-input');
+const dropdown    = document.getElementById('mfr-dropdown');
+let selectedMfr   = null;
+let activeIdx     = -1;
+
+function toDisplayName(key) {
+  // Title-case the all-caps keys for nicer display
+  return key.split(' ').map(w => {
+    if (['&', 'AND', 'OF', 'THE', 'A'].includes(w)) return w.toLowerCase();
+    return w.charAt(0) + w.slice(1).toLowerCase();
+  }).join(' ');
+}
+
+function highlightMatch(text, query) {
+  if (!query) return text;
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return text;
+  return text.slice(0, idx) +
+    '<mark>' + text.slice(idx, idx + query.length) + '</mark>' +
+    text.slice(idx + query.length);
+}
+
+function renderDropdown(matches, query) {
+  if (matches.length === 0) {
+    dropdown.classList.remove('open');
+    return;
+  }
+  dropdown.innerHTML = matches.map((key, i) => {
+    const display = toDisplayName(key);
+    return `<div class="dropdown-item" data-key="${key}" data-idx="${i}">${highlightMatch(display, query)}</div>`;
+  }).join('');
+  dropdown.classList.add('open');
+  activeIdx = -1;
+}
+
+mfrInput.addEventListener('input', () => {
+  const q = mfrInput.value.trim();
+  selectedMfr = null;
+  if (!q) { dropdown.classList.remove('open'); return; }
+  const matches = manufacturers.filter(k => k.includes(q.toUpperCase()));
+  renderDropdown(matches, q);
+});
+
+mfrInput.addEventListener('keydown', e => {
+  const items = dropdown.querySelectorAll('.dropdown-item');
+  if (!items.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    activeIdx = Math.min(activeIdx + 1, items.length - 1);
+    items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+    items[activeIdx]?.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    activeIdx = Math.max(activeIdx - 1, 0);
+    items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
+    items[activeIdx]?.scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter') {
+    if (activeIdx >= 0) {
+      e.preventDefault();
+      items[activeIdx].click();
+    }
+  } else if (e.key === 'Escape') {
+    dropdown.classList.remove('open');
+  }
+});
+
+dropdown.addEventListener('click', e => {
+  const item = e.target.closest('.dropdown-item');
+  if (!item) return;
+  selectedMfr = item.dataset.key;
+  mfrInput.value = toDisplayName(selectedMfr);
+  dropdown.classList.remove('open');
+});
+
+document.addEventListener('click', e => {
+  if (!document.getElementById('mfr-wrap').contains(e.target)) {
+    dropdown.classList.remove('open');
+  }
+});
+
+// ── Lookup button ─────────────────────────────────────────────────────────────
+const resultEl = document.getElementById('result');
+
+document.getElementById('lookup-btn').addEventListener('click', () => {
+  // Resolve selected manufacturer
+  const inputVal = mfrInput.value.trim().toUpperCase();
+  const mfrKey = selectedMfr || manufacturers.find(k => k === inputVal) || null;
+
+  const serialVal = document.getElementById('serial-input').value.trim();
+
+  if (!mfrKey) {
+    showError('Please select a manufacturer from the list.');
+    return;
+  }
+  if (!serialVal) {
+    showError('Please enter a serial number.');
+    return;
+  }
+
+  const year = lookupYear(mfrKey, serialVal);
+
+  if (year === null) {
+    showError(`No matching serial number found for <strong>${toDisplayName(mfrKey)}</strong>.<br>The serial may be outside the documented range, or this piano uses a prefix format (e.g. A12345).`);
+    return;
+  }
+
+  const age = CURRENT_YEAR - year;
+  const wikiUrl = getWikiUrl(mfrKey);
+  const displayName = toDisplayName(mfrKey);
+
+  resultEl.innerHTML = `
+    <div class="result-box">
+      <div class="result-label">Year of Manufacture</div>
+      <div class="result-year">${year}</div>
+      <div class="result-age">approximately ${age} year${age !== 1 ? 's' : ''} old</div>
+      <hr class="result-divider" />
+      <a class="wiki-link" href="${wikiUrl}" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/>
+          <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+        </svg>
+        ${displayName} on Wikipedia
+      </a>
+    </div>
+  `;
+  resultEl.classList.add('visible');
+});
+
+document.getElementById('serial-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('lookup-btn').click();
+});
+
+function showError(msg) {
+  resultEl.innerHTML = `<div class="error-box">${msg}</div>`;
+  resultEl.classList.add('visible');
+}
+</script>
+</body>
+</html>
